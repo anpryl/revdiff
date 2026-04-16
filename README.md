@@ -668,7 +668,9 @@ Then edit to taste. Modal keys (annotation input, search input, confirm discard)
 <details>
 <summary>Available actions (click to expand)</summary>
 
-**Navigation:** `down`, `up`, `page_down`, `page_up`, `half_page_down`, `half_page_up`, `home`, `end`, `scroll_left`, `scroll_right`
+**Navigation:** `down`, `up`, `page_down`, `page_up`, `half_page_down`, `half_page_up`, `home`, `end`, `scroll_left`, `scroll_right`, `scroll_center`, `scroll_top`, `scroll_bottom`
+
+> `scroll_center`, `scroll_top`, and `scroll_bottom` reposition the viewport so the cursor lands at the center, top, or bottom without moving the cursor. They ship without default keys — bind your own in `~/.config/revdiff/keybindings`.
 
 **File/Hunk:** `next_item`, `prev_item`, `next_hunk`, `prev_hunk`
 

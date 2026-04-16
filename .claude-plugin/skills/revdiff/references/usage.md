@@ -86,6 +86,14 @@ Use `--stdin` to review arbitrary piped or redirected text as one synthetic file
 | `n/p` | Next/previous changed file; next/prev header in markdown TOC mode (n = next match when search active) |
 | `[` / `]` | Jump to previous/next change hunk in diff |
 
+**Viewport repositioning** (opt-in — bind in `~/.config/revdiff/keybindings`):
+
+| Action | Effect |
+|--------|--------|
+| `scroll_center` | Reposition viewport so the cursor lands at the center (cursor does not move) |
+| `scroll_top` | Reposition viewport so the cursor lands at the top |
+| `scroll_bottom` | Reposition viewport so the cursor lands at the bottom |
+
 **Search:**
 
 | Key | Action |
