@@ -280,6 +280,13 @@ func (m *Model) topAlignViewportOnCursor() {
 	m.layout.viewport.SetContent(m.renderDiff())
 }
 
+// bottomAlignViewportOnCursor scrolls the viewport to place the cursor at the last visible row.
+func (m *Model) bottomAlignViewportOnCursor() {
+	cursorY := m.cursorViewportY()
+	m.layout.viewport.SetYOffset(max(0, cursorY-m.layout.viewport.Height+1))
+	m.layout.viewport.SetContent(m.renderDiff())
+}
+
 // findHunks scans diffLines and returns a slice of hunk start indices.
 // a hunk is a contiguous group of added/removed lines. the returned index
 // is the first line of each such group.
@@ -428,6 +435,15 @@ func (m Model) handleDiffNav(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case keymap.ActionScrollRight:
 		m.handleHorizontalScroll(1)
 		return m, nil
+	case keymap.ActionScrollCenter:
+		m.centerViewportOnCursor()
+		return m, nil
+	case keymap.ActionScrollTop:
+		m.topAlignViewportOnCursor()
+		return m, nil
+	case keymap.ActionScrollBottom:
+		m.bottomAlignViewportOnCursor()
+		return m, nil
 	case keymap.ActionDown:
 		m.moveDiffCursorDown()
 		m.syncViewportToCursor()
@@ -486,6 +502,12 @@ func (m Model) handleTreeNav(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.tree.Move(sidepane.MotionFirst)
 	case keymap.ActionEnd:
 		m.tree.Move(sidepane.MotionLast)
+	case keymap.ActionScrollCenter:
+		m.tree.ScrollToCenter(m.treePageSize())
+	case keymap.ActionScrollTop:
+		m.tree.ScrollToTop(m.treePageSize())
+	case keymap.ActionScrollBottom:
+		m.tree.ScrollToBottom(m.treePageSize())
 	case keymap.ActionFocusDiff, keymap.ActionScrollRight:
 		if m.file.name != "" {
 			m.layout.focus = paneDiff
@@ -518,6 +540,12 @@ func (m Model) handleTOCNav(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.file.mdTOC.Move(sidepane.MotionFirst)
 	case keymap.ActionEnd:
 		m.file.mdTOC.Move(sidepane.MotionLast)
+	case keymap.ActionScrollCenter:
+		m.file.mdTOC.ScrollToCenter(m.treePageSize())
+	case keymap.ActionScrollTop:
+		m.file.mdTOC.ScrollToTop(m.treePageSize())
+	case keymap.ActionScrollBottom:
+		m.file.mdTOC.ScrollToBottom(m.treePageSize())
 	case keymap.ActionFocusDiff, keymap.ActionScrollRight:
 		if m.file.name != "" {
 			m.layout.focus = paneDiff

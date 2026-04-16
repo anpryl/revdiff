@@ -157,6 +157,12 @@ type FileTreeComponent interface {
 	SelectByPath(path string) bool
 	// EnsureVisible adjusts offset so the cursor is within the visible range.
 	EnsureVisible(height int)
+	// ScrollToCenter repositions offset so the cursor lands at viewport center.
+	ScrollToCenter(height int)
+	// ScrollToTop repositions offset so the cursor lands at viewport top.
+	ScrollToTop(height int)
+	// ScrollToBottom repositions offset so the cursor lands at viewport bottom.
+	ScrollToBottom(height int)
 	// Rebuild rebuilds the file tree from new entries in-place.
 	Rebuild(entries []diff.FileEntry)
 	// ToggleFilter toggles between showing all files and only annotated files.
@@ -180,6 +186,12 @@ type TOCComponent interface {
 	Move(m sidepane.Motion, count ...int)
 	// EnsureVisible adjusts offset so the cursor is within the visible range.
 	EnsureVisible(height int)
+	// ScrollToCenter repositions offset so the cursor lands at viewport center.
+	ScrollToCenter(height int)
+	// ScrollToTop repositions offset so the cursor lands at viewport top.
+	ScrollToTop(height int)
+	// ScrollToBottom repositions offset so the cursor lands at viewport bottom.
+	ScrollToBottom(height int)
 	// UpdateActiveSection sets the active section based on the diff cursor position.
 	UpdateActiveSection(diffCursor int)
 	// SyncCursorToActiveSection sets cursor to activeSection when activeSection >= 0.

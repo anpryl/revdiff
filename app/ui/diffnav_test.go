@@ -2257,3 +2257,142 @@ func TestModel_DiffLineNum(t *testing.T) {
 	assert.Equal(t, 3, m.diffLineNum(diff.DiffLine{NewNum: 3, ChangeType: diff.ChangeAdd}))
 	assert.Equal(t, 7, m.diffLineNum(diff.DiffLine{OldNum: 7, ChangeType: diff.ChangeRemove}))
 }
+
+// TestModel_ScrollActionsDispatchInDiffPane verifies that ActionScrollCenter/Top/Bottom,
+// when bound to a test key, reposition the diff viewport without moving the cursor.
+// Scroll actions have no default binding — users opt in via ~/.config/revdiff/keybindings —
+// so a custom binding is required to drive the handler.
+func TestModel_ScrollActionsDispatchInDiffPane(t *testing.T) {
+	lines := make([]diff.DiffLine, 100)
+	for i := range lines {
+		lines[i] = diff.DiffLine{NewNum: i + 1, Content: "line", ChangeType: diff.ChangeContext}
+	}
+
+	setup := func(t *testing.T, boundKey string, action keymap.Action) (Model, int) {
+		t.Helper()
+		km := keymap.Default()
+		km.Bind(boundKey, action)
+
+		m := testModel([]string{"a.go"}, map[string][]diff.DiffLine{"a.go": lines})
+		m.keymap = km
+		result, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+		m = result.(Model)
+		result, _ = m.Update(fileLoadedMsg{file: "a.go", lines: lines})
+		m = result.(Model)
+		m.layout.focus = paneDiff
+		m.nav.diffCursor = 50
+		// start with offset 0 so the scroll action has visible effect
+		m.layout.viewport.SetYOffset(0)
+		m.layout.viewport.SetContent(m.renderDiff())
+		return m, m.cursorViewportY()
+	}
+
+	t.Run("scroll_center places cursor near viewport middle", func(t *testing.T) {
+		m, cursorY := setup(t, "z", keymap.ActionScrollCenter)
+		result, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'z'}})
+		model := result.(Model)
+		wantOffset := max(0, cursorY-model.layout.viewport.Height/2)
+		assert.Equal(t, wantOffset, model.layout.viewport.YOffset, "scroll_center must center cursor")
+		assert.Equal(t, 50, model.nav.diffCursor, "scroll_center must not move cursor")
+	})
+
+	t.Run("scroll_top places cursor at viewport top", func(t *testing.T) {
+		m, cursorY := setup(t, "c", keymap.ActionScrollTop)
+		result, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+		model := result.(Model)
+		wantOffset := max(0, cursorY)
+		assert.Equal(t, wantOffset, model.layout.viewport.YOffset, "scroll_top must top-align cursor")
+		assert.Equal(t, 50, model.nav.diffCursor, "scroll_top must not move cursor")
+	})
+
+	t.Run("scroll_bottom places cursor at viewport bottom", func(t *testing.T) {
+		m, cursorY := setup(t, "x", keymap.ActionScrollBottom)
+		result, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
+		model := result.(Model)
+		wantOffset := max(0, cursorY-model.layout.viewport.Height+1)
+		assert.Equal(t, wantOffset, model.layout.viewport.YOffset, "scroll_bottom must bottom-align cursor")
+		assert.Equal(t, 50, model.nav.diffCursor, "scroll_bottom must not move cursor")
+	})
+}
+
+// TestModel_ScrollActionsDispatchInTreePane verifies the tree handler routes ActionScrollCenter/Top/Bottom
+// without panic and preserves the current file selection (scroll actions reposition viewport only).
+func TestModel_ScrollActionsDispatchInTreePane(t *testing.T) {
+	files := make([]string, 20)
+	diffs := make(map[string][]diff.DiffLine, 20)
+	for i := range files {
+		files[i] = fmt.Sprintf("f%02d.go", i)
+		diffs[files[i]] = []diff.DiffLine{{NewNum: 1, Content: "x", ChangeType: diff.ChangeContext}}
+	}
+
+	for _, tc := range []struct {
+		name   string
+		key    string
+		action keymap.Action
+	}{
+		{name: "scroll_center", key: "z", action: keymap.ActionScrollCenter},
+		{name: "scroll_top", key: "c", action: keymap.ActionScrollTop},
+		{name: "scroll_bottom", key: "x", action: keymap.ActionScrollBottom},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			km := keymap.Default()
+			km.Bind(tc.key, tc.action)
+
+			m := testModel(files, diffs)
+			m.keymap = km
+			m.tree = testNewFileTree(files)
+			result, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+			m = result.(Model)
+			m.layout.focus = paneTree
+			selected := m.tree.SelectedFile()
+
+			assert.NotPanics(t, func() {
+				result, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(tc.key)})
+				model := result.(Model)
+				assert.Equal(t, selected, model.tree.SelectedFile(), "scroll must not change selected file")
+			})
+		})
+	}
+}
+
+// TestModel_ScrollActionsDispatchInTOCPane verifies the TOC handler routes ActionScrollCenter/Top/Bottom
+// without panic when a markdown file with TOC is focused in the tree pane.
+func TestModel_ScrollActionsDispatchInTOCPane(t *testing.T) {
+	lines := []diff.DiffLine{
+		{NewNum: 1, Content: "# Top", ChangeType: diff.ChangeContext},
+		{NewNum: 2, Content: "body", ChangeType: diff.ChangeContext},
+		{NewNum: 3, Content: "## Sub", ChangeType: diff.ChangeContext},
+	}
+
+	for _, tc := range []struct {
+		name   string
+		key    string
+		action keymap.Action
+	}{
+		{name: "scroll_center", key: "z", action: keymap.ActionScrollCenter},
+		{name: "scroll_top", key: "c", action: keymap.ActionScrollTop},
+		{name: "scroll_bottom", key: "x", action: keymap.ActionScrollBottom},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			km := keymap.Default()
+			km.Bind(tc.key, tc.action)
+
+			m := testModel([]string{"readme.md"}, map[string][]diff.DiffLine{"readme.md": lines})
+			m.keymap = km
+			m.tree = testNewFileTree([]string{"readme.md"})
+			result, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+			m = result.(Model)
+			// set markdown TOC pre-requisites before fileLoadedMsg so the TOC branch is taken
+			m.file.singleFile = true
+			m.file.singleColLineNum = true
+			result, _ = m.Update(fileLoadedMsg{file: "readme.md", lines: lines})
+			m = result.(Model)
+			require.NotNil(t, m.file.mdTOC, "TOC should be populated for markdown file in single-file full-context mode")
+			m.layout.focus = paneTree
+
+			assert.NotPanics(t, func() {
+				_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(tc.key)})
+			})
+		})
+	}
+}
