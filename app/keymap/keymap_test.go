@@ -222,6 +222,38 @@ func TestIsValidAction(t *testing.T) {
 	assert.False(t, IsValidAction(Action("")))
 }
 
+func TestScrollActions_validButUnbound(t *testing.T) {
+	// scroll_center / scroll_top / scroll_bottom are shipped as valid actions
+	// with no default key bindings — users opt in via ~/.config/revdiff/keybindings.
+	// this test is the regression guard for the "keyless" contract.
+	scrollActions := []Action{ActionScrollCenter, ActionScrollTop, ActionScrollBottom}
+
+	for _, a := range scrollActions {
+		assert.True(t, IsValidAction(a), "action %q must be valid so users can bind it", a)
+	}
+
+	km := Default()
+	for _, a := range scrollActions {
+		keys := km.KeysFor(a)
+		assert.Empty(t, keys, "action %q must have no default key binding", a)
+	}
+}
+
+func TestScrollActions_describedInDefaults(t *testing.T) {
+	km := Default()
+	want := map[Action]bool{ActionScrollCenter: false, ActionScrollTop: false, ActionScrollBottom: false}
+	for _, d := range km.descriptions {
+		if _, ok := want[d.Action]; ok {
+			want[d.Action] = true
+			assert.Equal(t, "Navigation", d.Section, "action %q should live in Navigation section", d.Action)
+			assert.NotEmpty(t, d.Description, "action %q needs a help description", d.Action)
+		}
+	}
+	for a, found := range want {
+		assert.True(t, found, "action %q is missing a default description entry", a)
+	}
+}
+
 func TestKeysFor_sorted(t *testing.T) {
 	km := Default()
 	keys := km.KeysFor(ActionDown)
