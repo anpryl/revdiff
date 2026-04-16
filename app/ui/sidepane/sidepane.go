@@ -80,10 +80,37 @@ func ensureVisible(cursor, offset *int, count, height int) {
 	case *cursor >= *offset+height:
 		*offset = *cursor - height + 1
 	}
-	if *offset < 0 {
-		*offset = 0
+	*offset = clampOffset(*offset, count, height)
+}
+
+// clampOffset constrains offset to [0, max(count-height, 0)].
+// height <= 0 collapses the viewport to zero, yielding offset 0.
+// shared with ensureVisible and the compute*Offset helpers below —
+// single source of truth for "what's a valid scroll offset" in this package.
+func clampOffset(offset, count, height int) int {
+	if height <= 0 {
+		return 0
 	}
-	if maxOff := max(count-height, 0); *offset > maxOff {
-		*offset = maxOff
+	if offset < 0 {
+		offset = 0
 	}
+	if maxOff := max(count-height, 0); offset > maxOff {
+		offset = maxOff
+	}
+	return offset
+}
+
+// computeCenterOffset returns an offset that places cursor at viewport center, clamped.
+func computeCenterOffset(cursor, count, height int) int {
+	return clampOffset(cursor-height/2, count, height)
+}
+
+// computeTopOffset returns an offset that places cursor at viewport top, clamped.
+func computeTopOffset(cursor, count, height int) int {
+	return clampOffset(cursor, count, height)
+}
+
+// computeBottomOffset returns an offset that places cursor at viewport bottom, clamped.
+func computeBottomOffset(cursor, count, height int) int {
+	return clampOffset(cursor-height+1, count, height)
 }

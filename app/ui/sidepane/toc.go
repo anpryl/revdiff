@@ -155,6 +155,24 @@ func (t *TOC) EnsureVisible(height int) {
 	ensureVisible(&t.cursor, &t.offset, len(t.entries), height)
 }
 
+// ScrollToCenter repositions the viewport so the cursor lands at the visible center.
+// Cursor does not move; only offset changes. Clamped to a valid range.
+func (t *TOC) ScrollToCenter(height int) {
+	t.offset = computeCenterOffset(t.cursor, len(t.entries), height)
+}
+
+// ScrollToTop repositions the viewport so the cursor lands at the visible top.
+// Cursor does not move; only offset changes. Clamped to a valid range.
+func (t *TOC) ScrollToTop(height int) {
+	t.offset = computeTopOffset(t.cursor, len(t.entries), height)
+}
+
+// ScrollToBottom repositions the viewport so the cursor lands at the visible bottom.
+// Cursor does not move; only offset changes. Clamped to a valid range.
+func (t *TOC) ScrollToBottom(height int) {
+	t.offset = computeBottomOffset(t.cursor, len(t.entries), height)
+}
+
 // UpdateActiveSection finds the nearest entry with lineIdx <= diffCursor and sets activeSection.
 // sets activeSection back to -1 when no entry matches, preserving the sentinel contract.
 func (t *TOC) UpdateActiveSection(diffCursor int) {

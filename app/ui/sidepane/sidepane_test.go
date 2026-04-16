@@ -42,6 +42,93 @@ func TestEnsureVisible(t *testing.T) {
 	}
 }
 
+func TestClampOffset(t *testing.T) {
+	tests := []struct {
+		name           string
+		offset, count  int
+		height         int
+		want           int
+	}{
+		{name: "zero height yields zero", offset: 7, count: 20, height: 0, want: 0},
+		{name: "negative height yields zero", offset: 7, count: 20, height: -3, want: 0},
+		{name: "negative offset clamped to zero", offset: -5, count: 20, height: 10, want: 0},
+		{name: "offset past max clamped", offset: 100, count: 20, height: 10, want: 10},
+		{name: "count smaller than height clamps to zero", offset: 5, count: 3, height: 10, want: 0},
+		{name: "mid-range offset preserved", offset: 5, count: 20, height: 10, want: 5},
+		{name: "offset at max boundary preserved", offset: 10, count: 20, height: 10, want: 10},
+		{name: "empty count clamps to zero", offset: 5, count: 0, height: 10, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, clampOffset(tt.offset, tt.count, tt.height))
+		})
+	}
+}
+
+func TestComputeCenterOffset(t *testing.T) {
+	tests := []struct {
+		name         string
+		cursor, count int
+		height       int
+		want         int
+	}{
+		{name: "cursor at center of mid-list", cursor: 50, count: 100, height: 10, want: 45},
+		{name: "cursor near start clamps to zero", cursor: 2, count: 100, height: 10, want: 0},
+		// regression guard for Copilot's clamp bug: cursor near end must not yield offset past max
+		{name: "cursor near end clamps to max offset", cursor: 99, count: 100, height: 10, want: 90},
+		{name: "cursor at very end clamps to max offset", cursor: 99, count: 100, height: 20, want: 80},
+		{name: "height zero yields zero", cursor: 50, count: 100, height: 0, want: 0},
+		{name: "empty list yields zero", cursor: 0, count: 0, height: 10, want: 0},
+		{name: "count smaller than height yields zero", cursor: 2, count: 5, height: 10, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, computeCenterOffset(tt.cursor, tt.count, tt.height))
+		})
+	}
+}
+
+func TestComputeTopOffset(t *testing.T) {
+	tests := []struct {
+		name         string
+		cursor, count int
+		height       int
+		want         int
+	}{
+		{name: "cursor at start yields zero", cursor: 0, count: 100, height: 10, want: 0},
+		{name: "cursor mid-list places at top", cursor: 30, count: 100, height: 10, want: 30},
+		{name: "cursor near end clamps to max offset", cursor: 99, count: 100, height: 10, want: 90},
+		{name: "height zero yields zero", cursor: 50, count: 100, height: 0, want: 0},
+		{name: "empty list yields zero", cursor: 0, count: 0, height: 10, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, computeTopOffset(tt.cursor, tt.count, tt.height))
+		})
+	}
+}
+
+func TestComputeBottomOffset(t *testing.T) {
+	tests := []struct {
+		name         string
+		cursor, count int
+		height       int
+		want         int
+	}{
+		{name: "cursor at end places at bottom", cursor: 99, count: 100, height: 10, want: 90},
+		{name: "cursor mid-list places at bottom", cursor: 50, count: 100, height: 10, want: 41},
+		{name: "cursor near start clamps to zero", cursor: 2, count: 100, height: 10, want: 0},
+		{name: "height zero yields zero", cursor: 50, count: 100, height: 0, want: 0},
+		{name: "empty list yields zero", cursor: 0, count: 0, height: 10, want: 0},
+		{name: "count smaller than height yields zero", cursor: 4, count: 5, height: 10, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, computeBottomOffset(tt.cursor, tt.count, tt.height))
+		})
+	}
+}
+
 func TestMotionValues_Exhaustive(t *testing.T) {
 	require.NotEmpty(t, MotionValues, "MotionValues should not be empty")
 	for _, m := range MotionValues {

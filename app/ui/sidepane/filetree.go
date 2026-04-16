@@ -168,6 +168,24 @@ func (ft *FileTree) EnsureVisible(height int) {
 	ensureVisible(&ft.cursor, &ft.offset, len(ft.entries), height)
 }
 
+// ScrollToCenter repositions the viewport so the cursor lands at the visible center.
+// Cursor does not move; only offset changes. Clamped to a valid range.
+func (ft *FileTree) ScrollToCenter(height int) {
+	ft.offset = computeCenterOffset(ft.cursor, len(ft.entries), height)
+}
+
+// ScrollToTop repositions the viewport so the cursor lands at the visible top.
+// Cursor does not move; only offset changes. Clamped to a valid range.
+func (ft *FileTree) ScrollToTop(height int) {
+	ft.offset = computeTopOffset(ft.cursor, len(ft.entries), height)
+}
+
+// ScrollToBottom repositions the viewport so the cursor lands at the visible bottom.
+// Cursor does not move; only offset changes. Clamped to a valid range.
+func (ft *FileTree) ScrollToBottom(height int) {
+	ft.offset = computeBottomOffset(ft.cursor, len(ft.entries), height)
+}
+
 // Rebuild rebuilds the file tree from new entries in-place.
 // preserves reviewed map (pruned to files still present), resets cursor/offset,
 // positions cursor on first file entry, and preserves filter state.

@@ -633,6 +633,72 @@ func TestTOC_NumEntries(t *testing.T) {
 	})
 }
 
+func TestTOC_ScrollToCenter(t *testing.T) {
+	entries := make([]tocEntry, 20)
+	for i := range entries {
+		entries[i] = tocEntry{title: fmt.Sprintf("H%d", i), level: 1, lineIdx: i * 10}
+	}
+
+	t.Run("mid-list cursor centers viewport", func(t *testing.T) {
+		toc := &TOC{entries: entries, cursor: 10, offset: 0, activeSection: -1}
+		toc.ScrollToCenter(5)
+		assert.Equal(t, 8, toc.offset, "cursor 10 with height 5 centers at offset 10-2=8")
+		assert.Equal(t, 10, toc.cursor, "cursor must not move")
+	})
+
+	t.Run("near-end cursor clamps to max offset", func(t *testing.T) {
+		toc := &TOC{entries: entries, cursor: 19, offset: 0, activeSection: -1}
+		toc.ScrollToCenter(5)
+		assert.Equal(t, 15, toc.offset, "near-end cursor must not overflow max offset")
+	})
+
+	t.Run("near-start cursor clamps to zero", func(t *testing.T) {
+		toc := &TOC{entries: entries, cursor: 1, offset: 10, activeSection: -1}
+		toc.ScrollToCenter(5)
+		assert.Equal(t, 0, toc.offset, "near-start cursor clamps to zero")
+	})
+}
+
+func TestTOC_ScrollToTop(t *testing.T) {
+	entries := make([]tocEntry, 20)
+	for i := range entries {
+		entries[i] = tocEntry{title: fmt.Sprintf("H%d", i), level: 1, lineIdx: i * 10}
+	}
+
+	t.Run("mid-list cursor aligns to top", func(t *testing.T) {
+		toc := &TOC{entries: entries, cursor: 10, offset: 0, activeSection: -1}
+		toc.ScrollToTop(5)
+		assert.Equal(t, 10, toc.offset, "cursor at top of viewport means offset == cursor")
+		assert.Equal(t, 10, toc.cursor, "cursor must not move")
+	})
+
+	t.Run("near-end cursor clamps to max offset", func(t *testing.T) {
+		toc := &TOC{entries: entries, cursor: 19, offset: 0, activeSection: -1}
+		toc.ScrollToTop(5)
+		assert.Equal(t, 15, toc.offset, "near-end cursor must not overflow max offset")
+	})
+}
+
+func TestTOC_ScrollToBottom(t *testing.T) {
+	entries := make([]tocEntry, 20)
+	for i := range entries {
+		entries[i] = tocEntry{title: fmt.Sprintf("H%d", i), level: 1, lineIdx: i * 10}
+	}
+
+	t.Run("mid-list cursor aligns to bottom", func(t *testing.T) {
+		toc := &TOC{entries: entries, cursor: 10, offset: 0, activeSection: -1}
+		toc.ScrollToBottom(5)
+		assert.Equal(t, 6, toc.offset, "cursor at bottom of viewport means offset = cursor - height + 1")
+		assert.Equal(t, 10, toc.cursor, "cursor must not move")
+	})
+
+	t.Run("near-start cursor clamps to zero", func(t *testing.T) {
+		toc := &TOC{entries: entries, cursor: 1, offset: 10, activeSection: -1}
+		toc.ScrollToBottom(5)
+		assert.Equal(t, 0, toc.offset, "near-start cursor clamps to zero")
+	})
+}
+
 func TestFencePrefix(t *testing.T) {
 	tests := []struct {
 		name    string

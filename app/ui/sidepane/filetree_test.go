@@ -687,6 +687,87 @@ func TestFileTreeMove_VariadicCount(t *testing.T) {
 	})
 }
 
+func TestFileTree_ScrollToCenter(t *testing.T) {
+	// 20 entries total (2 dirs + 18 files), height 5
+	files := fileEntries(
+		"a/1.go", "a/2.go", "a/3.go", "a/4.go", "a/5.go", "a/6.go", "a/7.go", "a/8.go", "a/9.go",
+		"b/1.go", "b/2.go", "b/3.go", "b/4.go", "b/5.go", "b/6.go", "b/7.go", "b/8.go", "b/9.go",
+	)
+
+	t.Run("mid-list cursor centers viewport", func(t *testing.T) {
+		ft := NewFileTree(files)
+		ft.cursor = 10
+		ft.offset = 0
+		ft.ScrollToCenter(5)
+		assert.Equal(t, 8, ft.offset, "cursor 10 with height 5 centers at offset 10-2=8")
+		assert.Equal(t, 10, ft.cursor, "cursor must not move")
+	})
+
+	t.Run("near-end cursor clamps to max offset", func(t *testing.T) {
+		ft := NewFileTree(files)
+		ft.cursor = 19 // last entry
+		ft.ScrollToCenter(5)
+		// max offset = 20 - 5 = 15
+		assert.Equal(t, 15, ft.offset, "near-end cursor must not overflow max offset")
+	})
+
+	t.Run("near-start cursor clamps to zero", func(t *testing.T) {
+		ft := NewFileTree(files)
+		ft.cursor = 1
+		ft.offset = 10
+		ft.ScrollToCenter(5)
+		assert.Equal(t, 0, ft.offset, "near-start cursor clamps to zero")
+	})
+}
+
+func TestFileTree_ScrollToTop(t *testing.T) {
+	files := fileEntries(
+		"a/1.go", "a/2.go", "a/3.go", "a/4.go", "a/5.go", "a/6.go", "a/7.go", "a/8.go", "a/9.go",
+		"b/1.go", "b/2.go", "b/3.go", "b/4.go", "b/5.go", "b/6.go", "b/7.go", "b/8.go", "b/9.go",
+	)
+
+	t.Run("mid-list cursor aligns to top", func(t *testing.T) {
+		ft := NewFileTree(files)
+		ft.cursor = 10
+		ft.offset = 0
+		ft.ScrollToTop(5)
+		assert.Equal(t, 10, ft.offset, "cursor at top of viewport means offset == cursor")
+		assert.Equal(t, 10, ft.cursor, "cursor must not move")
+	})
+
+	t.Run("near-end cursor clamps to max offset", func(t *testing.T) {
+		ft := NewFileTree(files)
+		ft.cursor = 19
+		ft.ScrollToTop(5)
+		assert.Equal(t, 15, ft.offset, "near-end cursor must not overflow max offset")
+	})
+}
+
+func TestFileTree_ScrollToBottom(t *testing.T) {
+	files := fileEntries(
+		"a/1.go", "a/2.go", "a/3.go", "a/4.go", "a/5.go", "a/6.go", "a/7.go", "a/8.go", "a/9.go",
+		"b/1.go", "b/2.go", "b/3.go", "b/4.go", "b/5.go", "b/6.go", "b/7.go", "b/8.go", "b/9.go",
+	)
+
+	t.Run("mid-list cursor aligns to bottom", func(t *testing.T) {
+		ft := NewFileTree(files)
+		ft.cursor = 10
+		ft.offset = 0
+		ft.ScrollToBottom(5)
+		// cursor at bottom of viewport: offset = cursor - height + 1 = 10 - 5 + 1 = 6
+		assert.Equal(t, 6, ft.offset, "cursor at bottom of viewport means offset = cursor - height + 1")
+		assert.Equal(t, 10, ft.cursor, "cursor must not move")
+	})
+
+	t.Run("near-start cursor clamps to zero", func(t *testing.T) {
+		ft := NewFileTree(files)
+		ft.cursor = 1
+		ft.offset = 10
+		ft.ScrollToBottom(5)
+		assert.Equal(t, 0, ft.offset, "near-start cursor clamps to zero")
+	})
+}
+
 func TestNewFileTree_Nil(t *testing.T) {
 	ft := NewFileTree(nil)
 	require.NotNil(t, ft, "NewFileTree(nil) should return a valid empty *FileTree")
